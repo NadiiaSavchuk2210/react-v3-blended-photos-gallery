@@ -1,14 +1,57 @@
+import { createPortal } from "react-dom";
 import styled from "./Modal.module.css";
+import { useEffect, useRef } from "react";
+import FocusLock from 'react-focus-lock';
 
-export default function Modal() {
+interface ModalProps {
+  onClose: () => void;
+  children: React.ReactNode
+}
+
+export default function Modal({ onClose, children }: ModalProps) {
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  const handleBackdropClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (e.target === e.currentTarget) {
+      onClose();
+    }
+  }
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    }
+
+    const previousOverflow = document.body.style.overflow;
+    document.addEventListener('keydown', handleKeyDown)
+    document.body.style.overflow = 'hidden';
+
+
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = previousOverflow;
+    }
+
+  }, [onClose])
+
+
   return (
-    <div className={styled.backdrop} role="dialog" aria-modal="true">
-      <div className={styled.modal}>
-        <button className={styled.closeButton} aria-label="Close modal">
-          &times;
-        </button>
-        {/* children */}
-      </div>
-    </div>
+    createPortal(
+      <div className={styled.backdrop} onClick={handleBackdropClick}>
+        <FocusLock returnFocus={true}>
+          <div className={styled.modal} role="dialog" aria-modal="true">
+            <button className={styled.closeButton}
+              aria-label="Close modal"
+              onClick={onClose}
+              ref={closeBtnRef}
+              autoFocus>
+              &times;
+            </button>
+            {children}
+          </div>
+        </FocusLock>
+      </div>, document.body)
   );
 }
